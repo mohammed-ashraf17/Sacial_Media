@@ -27,6 +27,14 @@ export interface IsignInType  {
     confirmEmail?:boolean,
 }
 
+export interface IsignInWithGemailTypes  {
+    email: string,
+    name:string,
+    email_verified:boolean,
+    picture:string
+    
+}
+
 export type confirmeEmailDto = z.infer<typeof confirmeEmailSchema.body>
 export type resendOtpDto = z.infer<typeof resendOtpSchema.body>
 export type signInDto = z.infer<typeof signInSchema.body>

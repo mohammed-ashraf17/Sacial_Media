@@ -5,8 +5,8 @@ import { HydratedDocument, Model, PopulateOptions, QueryFilter, QueryOptions, Ty
 abstract class BaseRepository<TDocument> {
     constructor(protected readonly model :Model<TDocument>){}
 
-    async create(data: Partial <TDocument>):Promise <HydratedDocument<TDocument>>{
-        return this.model.create(data)
+    async create(date: Partial <TDocument>):Promise <HydratedDocument<TDocument>>{
+        return this.model.create(date)
     }
 
     async findById(id: Types.ObjectId):Promise <HydratedDocument<TDocument>|null>

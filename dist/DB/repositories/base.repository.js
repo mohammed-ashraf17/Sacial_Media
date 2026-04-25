@@ -5,8 +5,8 @@ class BaseRepository {
     constructor(model) {
         this.model = model;
     }
-    async create(data) {
-        return this.model.create(data);
+    async create(date) {
+        return this.model.create(date);
     }
     async findById(id) {
         return this.model.findById(id);

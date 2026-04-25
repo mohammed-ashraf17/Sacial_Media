@@ -17,6 +17,7 @@ const redis_service_1 = __importDefault(require("../../common/service/redis.serv
 const crypto_1 = require("crypto");
 const config_service_1 = require("../../config/config.service");
 const token_service_1 = __importDefault(require("../../common/utils/token/token.service"));
+const google_auth_library_1 = require("google-auth-library");
 class UserServies {
     _userModel = new user_repository_1.default();
     _redisService = redis_service_1.default;
@@ -61,6 +62,55 @@ class UserServies {
         });
         await this._redisService.incr({
             key: this._redisService.max_otp_key({ email })
+        });
+    };
+    signUpWithGmail = async (req, res, next) => {
+        const { idToken } = req.body;
+        const client = new google_auth_library_1.OAuth2Client();
+        const ticket = await client.verifyIdToken({
+            idToken,
+            audience: config_service_1.AUDIENCE_CLINT
+        });
+        const payload = ticket.getPayload();
+        if (!payload) {
+            throw new global_error_handler_1.AppError("invalid google token");
+        }
+        const { email, name, email_verified, picture } = payload;
+        if (!email) {
+            throw new global_error_handler_1.AppError("email not found");
+        }
+        let user = await this._userModel.findOne({
+            filter: { email }
+        });
+        if (!user) {
+            user = await this._userModel.create({
+                email,
+                userName: name,
+                confirmEmail: email_verified,
+                provider: user_enum_1.providerEnum.google,
+                profilePicture: {
+                    secure_url: picture,
+                    public_id: ""
+                }
+            });
+        }
+        if (user.provider === user_enum_1.providerEnum.system) {
+            throw new global_error_handler_1.AppError("user signed up with system, use email/password");
+        }
+        const access_token = this._tokenService.generateToken({
+            paylod: {
+                userId: user._id,
+                role: user.role
+            },
+            seucrit: config_service_1.ACCESS_SEUCRIT_KEY_USER,
+            options: {
+                expiresIn: "2h"
+            }
+        });
+        (0, success_respons_1.default)({
+            res,
+            message: "login success",
+            data: { access_token }
         });
     };
     signUp = async (req, res, next) => {
@@ -141,7 +191,7 @@ class UserServies {
         }
         const jwtid = (0, crypto_1.randomUUID)();
         const access_token = this._tokenService.generateToken({ paylod: { userId: user._id },
-            seucrit: config_service_1.ACCESS_SEUCRIT_KEY,
+            seucrit: user?.role == user_enum_1.RoleEnum.user ? config_service_1.ACCESS_SEUCRIT_KEY_USER : config_service_1.ACCESS_SEUCRIT_KEY_ADMIN,
             options: {
                 expiresIn: 60 * 3,
                 issuer: "http://localhost:3001",
@@ -149,15 +199,12 @@ class UserServies {
                 jwtid
             } });
         const refresh_token = this._tokenService.generateToken({ paylod: { userId: user._id },
-            seucrit: config_service_1.REFRESH_SEUCRIT_KEY,
+            seucrit: user?.role == user_enum_1.RoleEnum.user ? config_service_1.REFRESH_SEUCRIT_KEY_USER : config_service_1.REFRESH_SEUCRIT_KEY_ADMIN,
             options: {
                 expiresIn: "1y",
                 jwtid
             } });
         (0, success_respons_1.default)({ res, data: { access_token, refresh_token } });
-    };
-    getProfile = async (req, res, next) => {
-        (0, success_respons_1.default)({ res, data: req.user });
     };
     update_Password = async (req, res, next) => {
         let { newPassword, oldPassword } = req.body;
@@ -242,7 +289,7 @@ class UserServies {
         }
         const token = this._tokenService.generateToken({
             paylod: { email },
-            seucrit: config_service_1.ACCESS_SEUCRIT_KEY,
+            seucrit: user?.role == user_enum_1.RoleEnum.user ? config_service_1.ACCESS_SEUCRIT_KEY_USER : config_service_1.ACCESS_SEUCRIT_KEY_ADMIN,
             options: {
                 expiresIn: "10m"
             }
@@ -265,7 +312,7 @@ class UserServies {
         const { password } = req.body;
         const decoded = this._tokenService.verifyToken({
             token,
-            seucrit: config_service_1.ACCESS_SEUCRIT_KEY
+            seucrit: config_service_1.ACCESS_SEUCRIT_KEY_USER,
         });
         if (!decoded?.email) {
             throw new Error("invalid token");
@@ -299,6 +346,9 @@ class UserServies {
             res,
             message: "password updated"
         });
+    };
+    getProfile = async (req, res, next) => {
+        (0, success_respons_1.default)({ res, data: req.user });
     };
 }
 exports.default = new UserServies();

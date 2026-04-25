@@ -42,6 +42,7 @@ const AV = __importStar(require("./auth.validation"));
 const validation_1 = require("../../common/middleware/validation");
 const authentication_1 = require("../../common/middleware/authentication");
 const authRouter = (0, express_1.Router)();
+authRouter.post("/signUp/gmail", auth_service_1.default.signUpWithGmail);
 authRouter.post("/signUp", (0, validation_1.validation)(AV.signUpSchema), auth_service_1.default.signUp);
 authRouter.post("/confirmeEmail", (0, validation_1.validation)(AV.confirmeEmailSchema), auth_service_1.default.confirmeEmail);
 authRouter.post("/resendOtp", (0, validation_1.validation)(AV.resendOtpSchema), auth_service_1.default.resendOtp);

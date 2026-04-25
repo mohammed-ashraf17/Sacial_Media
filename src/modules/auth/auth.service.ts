@@ -2,11 +2,11 @@
 import type { NextFunction , Request , Response } from "express"
 import successResponse from "../../common/utils/success_respons/success.respons"
 import  { Iuser } from "../../DB/models/user.model"
-import { IsignupType, confirmeEmailDto, resendOtpDto, signInDto, update_PasswordDto, resetPasswordDto, forgetPasswordDto, forgetPasswordLinkDot, resetPasswordLinkDot } from './auth.dto';
+import { IsignupType, confirmeEmailDto, resendOtpDto, signInDto, update_PasswordDto, resetPasswordDto, forgetPasswordDto, forgetPasswordLinkDot, resetPasswordLinkDot, IsignInWithGemailTypes } from './auth.dto';
 import { compare_password, hash_password } from "../../common/utils/security/hash_password"
 import { HydratedDocument } from "mongoose"
 import { AppError } from "../../common/utils/global-error/global-error-handler"
-import { providerEnum } from "../../common/enum/user.enum"
+import { providerEnum, RoleEnum } from "../../common/enum/user.enum"
 import UserRepository from "../../DB/repositories/user.repository"
 import { encrypt } from "../../common/utils/security/encrypt.security"
 import { genrateOtp, sendEmail } from "../../common/utils/email/send.email"
@@ -15,9 +15,9 @@ import { eventEmitter } from "../../common/utils/email/email.events"
 import { EventEnum } from "../../common/enum/event.enum"
 import RedisService from "../../common/service/redis.service";
 import { randomUUID} from "crypto";
-import { ACCESS_SEUCRIT_KEY, REFRESH_SEUCRIT_KEY } from "../../config/config.service";
+import {  ACCESS_SEUCRIT_KEY_ADMIN, ACCESS_SEUCRIT_KEY_USER, AUDIENCE_CLINT, REFRESH_SEUCRIT_KEY_ADMIN, REFRESH_SEUCRIT_KEY_USER } from "../../config/config.service";
 import TokenService from "../../common/utils/token/token.service";
-
+import {OAuth2Client}  from'google-auth-library';
 
 
 
@@ -101,6 +101,78 @@ sendEmailOtp = async ({
     });
 };
 
+    signUpWithGmail = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { idToken }: { idToken: string } = req.body;
+
+    const client = new OAuth2Client();
+
+    const ticket = await client.verifyIdToken({
+        idToken,
+        audience:AUDIENCE_CLINT!
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload) {
+        throw new AppError("invalid google token");
+    }
+
+    const {
+        email,
+        name,
+        email_verified,
+        picture
+    }: IsignInWithGemailTypes = payload as IsignInWithGemailTypes;
+
+    if (!email) {
+        throw new AppError("email not found");
+    }
+
+    let user = await this._userModel.findOne({
+        filter: { email }
+    });
+
+    if (!user) {
+        user = await this._userModel.create({
+            email,
+            userName: name,
+            confirmEmail: email_verified,
+            provider: providerEnum.google,
+            profilePicture: {
+                secure_url: picture,
+                public_id: ""
+            }
+        });
+    }
+
+    if (user.provider === providerEnum.system) {
+        throw new AppError(
+            "user signed up with system, use email/password"
+        );
+    }
+
+    const access_token = this._tokenService.generateToken({
+        paylod: {
+            userId: user._id,
+            role: user.role
+        },
+        seucrit: ACCESS_SEUCRIT_KEY_USER!,
+        options: {
+            expiresIn: "2h"
+        }
+    });
+
+    successResponse({
+        res,
+        message: "login success",
+        data: { access_token }
+    });
+};
+
 
     signUp = async(req: Request , res : Response , next : NextFunction)=>
 {
@@ -153,6 +225,7 @@ sendEmailOtp = async ({
 
 }
 
+
     confirmeEmail = async (req: Request , res : Response , next : NextFunction)=>
 {
     const {email , code}:confirmeEmailDto = req.body
@@ -181,6 +254,7 @@ sendEmailOtp = async ({
     successResponse({res , message:"email confirmEmail successfuiiy"})
 }
 
+
     resendOtp = async (req: Request , res : Response , next : NextFunction)=>
 {
     const {email}:resendOtpDto = req.body
@@ -199,7 +273,7 @@ sendEmailOtp = async ({
 
 }
 
-    
+
     signIn = async (req: Request , res : Response , next : NextFunction)=>
 {
     const { email , password}:signInDto = req.body
@@ -219,7 +293,7 @@ sendEmailOtp = async ({
 
     const jwtid = randomUUID()
     const access_token = this._tokenService.generateToken({paylod:{userId : user._id} , 
-        seucrit:ACCESS_SEUCRIT_KEY!,
+        seucrit:user?.role==RoleEnum.user?ACCESS_SEUCRIT_KEY_USER!:ACCESS_SEUCRIT_KEY_ADMIN!,
         options:{
             expiresIn : 60 * 3 ,
             issuer:"http://localhost:3001",
@@ -228,7 +302,7 @@ sendEmailOtp = async ({
     }})
 
     const refresh_token = this._tokenService.generateToken({paylod:{userId:user._id},
-        seucrit:REFRESH_SEUCRIT_KEY!,
+        seucrit:user?.role==RoleEnum.user?REFRESH_SEUCRIT_KEY_USER!:REFRESH_SEUCRIT_KEY_ADMIN!,
         options:{
             expiresIn:"1y",
             jwtid
@@ -236,11 +310,6 @@ sendEmailOtp = async ({
     successResponse({res , data:{access_token , refresh_token}})
 }
 
-    getProfile = async (req: Request , res : Response , next : NextFunction)=>
-{
-
-    successResponse({res , data:req.user})
-}
 
     update_Password = async(req: Request , res : Response , next : NextFunction)=>
 {
@@ -256,6 +325,7 @@ sendEmailOtp = async ({
     await req.user.save()
     successResponse({res})
 }
+
 
     logout = async(req: Request , res : Response , next : NextFunction)=>
 {
@@ -285,6 +355,7 @@ sendEmailOtp = async ({
     successResponse({res})
 }
 
+
     forgetPassword = async (req: Request , res : Response , next : NextFunction)=>
 {
     const { email } :forgetPasswordDto= req.body
@@ -300,6 +371,7 @@ sendEmailOtp = async ({
     await this.sendEmailOtp({email , subject:EventEnum.forgetPassword})
     successResponse({res , message:"success"})
 }
+
 
     resetPassword = async (req: Request , res : Response , next : NextFunction)=>
 {
@@ -336,6 +408,7 @@ sendEmailOtp = async ({
     successResponse({res , message:"success"})
 }
 
+
     forgetPasswordLink = async (req: Request , res : Response , next : NextFunction)=>
 {
     const { email }:forgetPasswordLinkDot = req.body
@@ -355,7 +428,7 @@ sendEmailOtp = async ({
 
     const token = this._tokenService.generateToken({
         paylod:{ email },
-        seucrit:ACCESS_SEUCRIT_KEY!,
+        seucrit:user?.role==RoleEnum.user?ACCESS_SEUCRIT_KEY_USER!:ACCESS_SEUCRIT_KEY_ADMIN!,
         options:{
             expiresIn:"10m"
         }
@@ -378,13 +451,14 @@ await sendEmail({
     successResponse({res , message:"check your email"})
 }
 
-resetPasswordLink = async (req: Request, res: Response, next: NextFunction) => {
+
+    resetPasswordLink = async (req: Request, res: Response, next: NextFunction) => {
     const token = req.params.token as string;
     const { password } :resetPasswordLinkDot= req.body;
 
     const decoded = this._tokenService.verifyToken({
         token,
-        seucrit: ACCESS_SEUCRIT_KEY!
+        seucrit:ACCESS_SEUCRIT_KEY_USER!,
     });
 
     if (!decoded?.email) {
@@ -427,6 +501,14 @@ resetPasswordLink = async (req: Request, res: Response, next: NextFunction) => {
         message: "password updated"
     });
 }
+
+    getProfile = async (req: Request , res : Response , next : NextFunction)=>
+{
+
+    successResponse({res , data:req.user})
+}
+
+
 }
 
 export default new UserServies()

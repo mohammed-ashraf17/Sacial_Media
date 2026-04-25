@@ -9,6 +9,8 @@ import  { AppError, error_handler } from "./common/utils/global-error/global-err
 import checkConnectionDB from "./DB/connectionDB"
 import authRouter from "./modules/auth/auth.controller"
 import redisService from "./common/service/redis.service"
+import userModel from "./DB/models/user.model"
+
 
 const app:express.Application = express()
 const port:number = Number(PORT)
@@ -53,6 +55,45 @@ origin: function (origin:any, callback:any) {
     app.get("/", (req: Request, res: Response, next: NextFunction) => {
         successResponse({ res, data: "welcome to social media app..👻❤"  , status:201 , message: "doone"})
     })
+
+    
+    // async function test() {
+    //     const user = new userModel(
+    //         {
+    //             userName :"mohammed Ahraf",
+    //             email:`mohammed___${Date.now()}@gemail.com`,
+    //             password:"123456789",
+    //             age:25
+
+    //         }
+    //     )
+    //     await user.save({ validateBeforeSave: true })
+    //     user.age = 55
+    //     user.password="52547577"
+    //     await user.save()
+    //     console.log("user create");
+        
+        
+    // }
+
+    // test()
+
+    //     async function test() {
+    //     const user = new userModel(
+    //     {
+    //             firstName:"mohammed",
+    //             email:"mohammedashrraf78@gmail.com",
+    //             age:22
+    //         }
+    //     )
+    //     await user.updateOne({age:70})
+    
+    //     console.log("user updated");
+        
+        
+    // }
+
+    // test()
 
     app.use("/auth" , authRouter)
 

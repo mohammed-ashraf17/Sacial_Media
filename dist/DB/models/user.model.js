@@ -10,15 +10,15 @@ const userSchema = new mongoose_1.default.Schema({
         type: String,
         required: true,
         trim: true,
-        min: 3,
-        max: 20
+        minlength: 3,
+        maxlength: 20
     },
     lastName: {
         type: String,
         required: true,
         trim: true,
-        min: 3,
-        max: 20
+        minlength: 3,
+        maxlength: 20
     },
     email: {
         type: String,
@@ -28,9 +28,11 @@ const userSchema = new mongoose_1.default.Schema({
     },
     password: {
         type: String,
-        required: true,
-        min: 3,
-        max: 20
+        required: function () {
+            return this.provider !== user_enum_1.providerEnum.google;
+        },
+        trim: true,
+        minlength: 7
     },
     age: {
         type: Number,
@@ -55,7 +57,19 @@ const userSchema = new mongoose_1.default.Schema({
         enum: user_enum_1.RoleEnum,
         default: user_enum_1.RoleEnum.user
     },
-    confirmEmail: Boolean
+    profilePicture: {
+        secure_url: { type: String, default: null },
+        public_id: { type: String, default: null }
+    },
+    confirmEmail: {
+        type: Boolean,
+        default: false
+    },
+    provider: {
+        type: String,
+        enum: user_enum_1.providerEnum,
+        default: user_enum_1.providerEnum.system
+    }
 }, {
     timestamps: true,
     toJSON: { virtuals: true },

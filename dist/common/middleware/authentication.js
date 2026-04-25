@@ -16,15 +16,22 @@ const authentication = async (req, res, next) => {
         throw new global_error_handler_js_1.AppError("token not exist", 403);
     }
     const [perfix, token] = auth.split(" ");
-    if (perfix !== config_service_js_1.PERFIX) {
-        throw new global_error_handler_js_1.AppError("invalid token prefix", 403);
-    }
     if (!token) {
         throw new global_error_handler_js_1.AppError("token not found", 403);
     }
+    let ACCESS_SEUCRIT_KEY = "";
+    if (perfix == config_service_js_1.PERFIX_USER) {
+        ACCESS_SEUCRIT_KEY = config_service_js_1.ACCESS_SEUCRIT_KEY_USER;
+    }
+    else if (perfix == config_service_js_1.PERFIX_ADMIN) {
+        ACCESS_SEUCRIT_KEY = config_service_js_1.ACCESS_SEUCRIT_KEY_ADMIN;
+    }
+    else {
+        throw new global_error_handler_js_1.AppError("invalid token prefix", 403);
+    }
     const decoded = token_service_js_1.default.verifyToken({
         token,
-        seucrit: config_service_js_1.ACCESS_SEUCRIT_KEY
+        seucrit: ACCESS_SEUCRIT_KEY
     });
     if (!decoded || !decoded.userId) {
         throw new global_error_handler_js_1.AppError("invalid token", 401);
