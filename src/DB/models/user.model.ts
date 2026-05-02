@@ -28,6 +28,7 @@ export interface Iuser {
     updatedAt: Date;
     changeCredential?: Date;
     provider?: providerEnum;
+    deletedAt?:string,
     profilePicture?: {
         secure_url?: string;
         public_id?: string;
@@ -102,14 +103,15 @@ const userSchema = new mongoose.Schema<Iuser>(
 
         confirmEmail: {
             type: Boolean,
-            default: false
+            // default: false
         },
 
         provider: {
             type: String,
             enum: providerEnum,
             default: providerEnum.system
-        }
+        },
+        deletedAt:String
     },
     {
         timestamps: true,
@@ -212,6 +214,41 @@ userSchema.virtual("userName")
 //     console.log(this);
 
 // })
+
+// userSchema.pre("insertMany" , function (doc)
+// {
+//     console.log("...............pre insertMany hook1.............");
+//     console.log(this);
+//     console.log(doc);
+    
+
+// })
+
+// userSchema.post("insertMany" ,function (doc)
+// {
+//     console.log("...............post insertMany hook1.............");
+//     console.log(this);
+//     console.log(doc);
+
+// })
+
+
+// userSchema.pre("findOne" , function ()
+// {
+//     console.log("...............pre findOne hook1.............");
+//     console.log(this.getQuery());
+//     const {paranoid,...rest} = this.getQuery()
+//     console.log({rest});
+//     if(paranoid == false)
+//     {
+//         this.setQuery({...rest})
+//     }
+//     else
+//     {
+//         this.setQuery({...rest , deletedAt:{$exists:false}})
+//     }
+// })
+
 
 const userModel = mongoose.models.user || mongoose.model<Iuser>("user" , userSchema)
 

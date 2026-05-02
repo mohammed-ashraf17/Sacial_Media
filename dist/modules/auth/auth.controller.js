@@ -54,4 +54,5 @@ authRouter.patch("/reset-password-Link/:token", (0, validation_1.validation)(AV.
 authRouter.get("/getProfile", authentication_1.authentication, auth_service_1.default.getProfile);
 authRouter.patch("/update_Password", (0, validation_1.validation)(AV.update_PasswordSchema), authentication_1.authentication, auth_service_1.default.update_Password);
 authRouter.post("/logout", authentication_1.authentication, auth_service_1.default.logout);
+authRouter.post("/upload", authentication_1.authentication, auth_service_1.default.uploadImage);
 exports.default = authRouter;

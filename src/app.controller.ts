@@ -9,7 +9,8 @@ import  { AppError, error_handler } from "./common/utils/global-error/global-err
 import checkConnectionDB from "./DB/connectionDB"
 import authRouter from "./modules/auth/auth.controller"
 import redisService from "./common/service/redis.service"
-import userModel from "./DB/models/user.model"
+import { S3Service } from "./common/service/s3.service"
+import { pipeline } from "node:stream/promises"
 
 
 const app:express.Application = express()
@@ -20,7 +21,7 @@ const boootstrap = async ()=>
 
     const limiter = rateLimit({
         windowMs:60 * 5 * 1000,
-        limit:20,
+        limit:8000,
         message:"Game Over",
         requestPropertyName: "rate_limit",
             handler:(req: Request , res: Response , next:NextFunction)=>
@@ -56,6 +57,86 @@ origin: function (origin:any, callback:any) {
         successResponse({ res, data: "welcome to social media app..👻❤"  , status:201 , message: "doone"})
     })
 
+
+        app.get("/upload" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        
+        const {folderName} = req.query as {folderName:string}
+        
+        let result = await new S3Service().getFiles(folderName)
+        let resultMap = result.Contents?.map((file)=>
+        {
+            return {Key:file.Key}
+        })
+        
+        
+        successResponse({res , data:resultMap})
+    })
+
+
+        app.get("/upload/deleteFile" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        
+        const {Key} = req.query as {Key:string}
+        
+        const result = await new S3Service().deleteFile(Key)
+        successResponse({res , data:result})
+    })
+
+
+        app.get("/upload/deleteFiles" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        
+        const {Keys} = req.body as {Keys:string[]}
+        
+        const result = await new S3Service().deleteFiles(Keys)
+        successResponse({res , data:result})
+    })
+
+
+        app.get("/upload/deleteFolder" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        
+        const {folderName} = req.body as {folderName:string}
+        
+        const result = await new S3Service().deleteFolder(folderName)
+        successResponse({res , data:result})
+    })
+
+
+        app.get("/upload/pre-signed/*path" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        const {path} = req.params as {path:string[]}
+        const {download} = req.query as {download:string}
+        const Key = path.join("/")
+        const url = await new S3Service().getPresigneUrl({Key , download:download?download:undefined})
+        
+        
+        successResponse({res , data:url})
+    })
+
+
+
+    app.get("/upload/*path" , async(req: Request, res: Response, next: NextFunction)=>
+    {
+        const {path} = req.params as {path:string[]}
+        const {download} = req.query
+        const Key = path.join("/")
+        const result = await new S3Service().getFile(Key)
+        const stream = result.Body as NodeJS.ReadableStream
+        res.setHeader("Content-Type" , result.ContentType!)
+        res.set("Cross-Origin-Resource-Policy", "cross-origin");
+        if(download && download === "true")
+        {
+            res.setHeader("Content-Disposition", `attachment; filename="${path.pop()}"`); 
+        }
+        await pipeline(stream , res)
+        
+        successResponse({res , data:Key})
+    })
+
+
+
     
     // async function test() {
     //     const user = new userModel(
@@ -78,22 +159,34 @@ origin: function (origin:any, callback:any) {
 
     // test()
 
-    //     async function test() {
-    //     const user = new userModel(
-    //     {
+    // async function tast() {
+
+    //     const user = await userModel.insertMany([
+    //         {
     //             firstName:"mohammed",
-    //             email:"mohammedashrraf78@gmail.com",
-    //             age:22
+    //             lastName:"ashraf",
+    //             email:`mohammed___${Date.now()}@gmail.com`,
+    //             password:"123456789",
+    //             phone:"01032641979"
+    //         }
+    //     ])
+    //     console.log("user created");
+    // }
+    // tast()
+
+    // async function tast() {
+    //     const user = await userModel.findOne(
+    //         {
+    //             firstName:"mohammed1",
+    //             paranoid:true
     //         }
     //     )
-    //     await user.updateOne({age:70})
-    
-    //     console.log("user updated");
+    //     console.log(user);
         
         
     // }
 
-    // test()
+    // tast()
 
     app.use("/auth" , authRouter)
 

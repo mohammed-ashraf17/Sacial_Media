@@ -13,12 +13,14 @@ const global_error_handler_1 = require("./common/utils/global-error/global-error
 const connectionDB_1 = __importDefault(require("./DB/connectionDB"));
 const auth_controller_1 = __importDefault(require("./modules/auth/auth.controller"));
 const redis_service_1 = __importDefault(require("./common/service/redis.service"));
+const s3_service_1 = require("./common/service/s3.service");
+const promises_1 = require("node:stream/promises");
 const app = (0, express_1.default)();
 const port = Number(config_service_1.PORT);
 const boootstrap = async () => {
     const limiter = (0, express_rate_limit_1.rateLimit)({
         windowMs: 60 * 5 * 1000,
-        limit: 20,
+        limit: 8000,
         message: "Game Over",
         requestPropertyName: "rate_limit",
         handler: (req, res, next) => {
@@ -43,6 +45,50 @@ const boootstrap = async () => {
     await redis_service_1.default.connect();
     app.get("/", (req, res, next) => {
         (0, success_respons_1.default)({ res, data: "welcome to social media app..👻❤", status: 201, message: "doone" });
+    });
+    app.get("/upload", async (req, res, next) => {
+        const { folderName } = req.query;
+        let result = await new s3_service_1.S3Service().getFiles(folderName);
+        let resultMap = result.Contents?.map((file) => {
+            return { Key: file.Key };
+        });
+        (0, success_respons_1.default)({ res, data: resultMap });
+    });
+    app.get("/upload/deleteFile", async (req, res, next) => {
+        const { Key } = req.query;
+        const result = await new s3_service_1.S3Service().deleteFile(Key);
+        (0, success_respons_1.default)({ res, data: result });
+    });
+    app.get("/upload/deleteFiles", async (req, res, next) => {
+        const { Keys } = req.body;
+        const result = await new s3_service_1.S3Service().deleteFiles(Keys);
+        (0, success_respons_1.default)({ res, data: result });
+    });
+    app.get("/upload/deleteFolder", async (req, res, next) => {
+        const { folderName } = req.body;
+        const result = await new s3_service_1.S3Service().deleteFolder(folderName);
+        (0, success_respons_1.default)({ res, data: result });
+    });
+    app.get("/upload/pre-signed/*path", async (req, res, next) => {
+        const { path } = req.params;
+        const { download } = req.query;
+        const Key = path.join("/");
+        const url = await new s3_service_1.S3Service().getPresigneUrl({ Key, download: download ? download : undefined });
+        (0, success_respons_1.default)({ res, data: url });
+    });
+    app.get("/upload/*path", async (req, res, next) => {
+        const { path } = req.params;
+        const { download } = req.query;
+        const Key = path.join("/");
+        const result = await new s3_service_1.S3Service().getFile(Key);
+        const stream = result.Body;
+        res.setHeader("Content-Type", result.ContentType);
+        res.set("Cross-Origin-Resource-Policy", "cross-origin");
+        if (download && download === "true") {
+            res.setHeader("Content-Disposition", `attachment; filename="${path.pop()}"`);
+        }
+        await (0, promises_1.pipeline)(stream, res);
+        (0, success_respons_1.default)({ res, data: Key });
     });
     app.use("/auth", auth_controller_1.default);
     app.use("{/*demo}", (req, res, next) => {

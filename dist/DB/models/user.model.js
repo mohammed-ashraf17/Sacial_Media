@@ -63,13 +63,13 @@ const userSchema = new mongoose_1.default.Schema({
     },
     confirmEmail: {
         type: Boolean,
-        default: false
     },
     provider: {
         type: String,
         enum: user_enum_1.providerEnum,
         default: user_enum_1.providerEnum.system
-    }
+    },
+    deletedAt: String
 }, {
     timestamps: true,
     toJSON: { virtuals: true },

@@ -3,6 +3,8 @@ import  AS from "./auth.service"
 import * as  AV from "./auth.validation"
 import { validation } from "../../common/middleware/validation";
 import { authentication } from "../../common/middleware/authentication";
+import multerCloud from "../../common/middleware/multer.cloud";
+import { Store_Enum } from "../../common/enum/multer.enum";
 
 
 const authRouter = Router()
@@ -25,6 +27,10 @@ authRouter.get("/getProfile" ,authentication, AS.getProfile )
 authRouter.patch("/update_Password" ,validation(AV.update_PasswordSchema) , authentication, AS.update_Password )
 
 authRouter.post("/logout"  , authentication, AS.logout )
+
+authRouter.post("/upload"  ,authentication,
+    // multerCloud({store_type:Store_Enum.disk}).array("attachments"), 
+    AS.uploadImage )
 
 
 

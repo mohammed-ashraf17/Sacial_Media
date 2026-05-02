@@ -18,6 +18,7 @@ import { randomUUID} from "crypto";
 import {  ACCESS_SEUCRIT_KEY_ADMIN, ACCESS_SEUCRIT_KEY_USER, AUDIENCE_CLINT, REFRESH_SEUCRIT_KEY_ADMIN, REFRESH_SEUCRIT_KEY_USER } from "../../config/config.service";
 import TokenService from "../../common/utils/token/token.service";
 import {OAuth2Client}  from'google-auth-library';
+import { S3Service } from "../../common/service/s3.service";
 
 
 
@@ -26,6 +27,7 @@ import {OAuth2Client}  from'google-auth-library';
 class UserServies {
 
     private readonly _userModel = new UserRepository()
+    private readonly _s3Service = new S3Service()
     private readonly _redisService =  RedisService
     private readonly _tokenService =  TokenService
 
@@ -243,7 +245,7 @@ sendEmailOtp = async ({
 
     const user = await this._userModel.findOneAndUpdate({
         
-        filter:{email , confirmEmail : {$exists:false} , provider:providerEnum.system},
+        filter:{email , confirmEmail : false , provider:providerEnum.system},
         update:{confirmEmail :true}
     })
     if(!user)
@@ -260,7 +262,7 @@ sendEmailOtp = async ({
     const {email}:resendOtpDto = req.body
 
     const user = await this._userModel.findOne({
-        filter:{email , confirmEmail:{$exists :false} , provider : providerEnum.system}
+        filter:{email , confirmEmail:false, provider : providerEnum.system}
     })
     if(!user)
     {
@@ -295,7 +297,7 @@ sendEmailOtp = async ({
     const access_token = this._tokenService.generateToken({paylod:{userId : user._id} , 
         seucrit:user?.role==RoleEnum.user?ACCESS_SEUCRIT_KEY_USER!:ACCESS_SEUCRIT_KEY_ADMIN!,
         options:{
-            expiresIn : 60 * 3 ,
+            expiresIn : 60*30 ,
             issuer:"http://localhost:3001",
             audience:"http://localhost:4000",
             jwtid
@@ -506,6 +508,40 @@ await sendEmail({
 {
 
     successResponse({res , data:req.user})
+}
+
+    uploadImage = async (req: Request , res : Response , next : NextFunction)=>
+{
+
+    // const urls = await this._s3Service.uploadFiles(
+    //     {
+    //         files:req.files as Express.Multer.File[],
+    //         path:`users/${req.user._id}`
+    //     }
+    // )
+
+    // successResponse({res , data:{urls}})
+
+    ///////////////////////////////////////////////////////
+        const{fileName , ContentType}= req.body
+        const {url , Key} = await this._s3Service.createPresigneUrl(
+        {
+            fileName,
+            ContentType,
+            path:`users/${req.user._id}`
+        }
+    )
+    
+
+    // await this._userModel.findOneAndUpdate(
+    //     {
+    //         filter:{_id:req?.user?._id},
+    //         update:{profilePicture:Key}
+            
+    //     }
+    // )
+
+    successResponse({res , data:{url , Key}})
 }
 
 

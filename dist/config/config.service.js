@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AUDIENCE_CLINT = exports.REDIS_URL = exports.PERFIX_ADMIN = exports.PERFIX_USER = exports.REFRESH_SEUCRIT_KEY_ADMIN = exports.REFRESH_SEUCRIT_KEY_USER = exports.ACCESS_SEUCRIT_KEY_ADMIN = exports.ACCESS_SEUCRIT_KEY_USER = exports.API_SECRET = exports.API_KEY = exports.CLOUD_NAME = exports.PASSWORD = exports.EMAIL = exports.SALT_ROUNDS = exports.DB_URI_LOCAL = exports.WHITLIST = exports.PORT = void 0;
+exports.AWS_SECRET_ACCESS_KEY = exports.AWS_ACCESS_KEY = exports.AWS_BUCKET_NAME = exports.AWS_REGION = exports.AUDIENCE_CLINT = exports.REDIS_URL = exports.PERFIX_ADMIN = exports.PERFIX_USER = exports.REFRESH_SEUCRIT_KEY_ADMIN = exports.REFRESH_SEUCRIT_KEY_USER = exports.ACCESS_SEUCRIT_KEY_ADMIN = exports.ACCESS_SEUCRIT_KEY_USER = exports.API_SECRET = exports.API_KEY = exports.CLOUD_NAME = exports.PASSWORD = exports.EMAIL = exports.SALT_ROUNDS = exports.DB_URI_LOCAL = exports.WHITLIST = exports.PORT = void 0;
 const dotenv_1 = require("dotenv");
 const node_path_1 = require("node:path");
 const env = process.env;
@@ -23,3 +23,7 @@ exports.PERFIX_USER = env.PERFIX_USER;
 exports.PERFIX_ADMIN = env.PERFIX_ADMIN;
 exports.REDIS_URL = env.REDIS_URL;
 exports.AUDIENCE_CLINT = env.AUDIENCE_CLINT;
+exports.AWS_REGION = env.AWS_REGION;
+exports.AWS_BUCKET_NAME = env.AWS_BUCKET_NAME;
+exports.AWS_ACCESS_KEY = env.AWS_ACCESS_KEY;
+exports.AWS_SECRET_ACCESS_KEY = env.AWS_SECRET_ACCESS_KEY;

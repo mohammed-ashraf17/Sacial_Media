@@ -18,8 +18,10 @@ const crypto_1 = require("crypto");
 const config_service_1 = require("../../config/config.service");
 const token_service_1 = __importDefault(require("../../common/utils/token/token.service"));
 const google_auth_library_1 = require("google-auth-library");
+const s3_service_1 = require("../../common/service/s3.service");
 class UserServies {
     _userModel = new user_repository_1.default();
+    _s3Service = new s3_service_1.S3Service();
     _redisService = redis_service_1.default;
     _tokenService = token_service_1.default;
     constructor() { }
@@ -157,7 +159,7 @@ class UserServies {
             throw new global_error_handler_1.AppError("inValid otp");
         }
         const user = await this._userModel.findOneAndUpdate({
-            filter: { email, confirmEmail: { $exists: false }, provider: user_enum_1.providerEnum.system },
+            filter: { email, confirmEmail: false, provider: user_enum_1.providerEnum.system },
             update: { confirmEmail: true }
         });
         if (!user) {
@@ -169,7 +171,7 @@ class UserServies {
     resendOtp = async (req, res, next) => {
         const { email } = req.body;
         const user = await this._userModel.findOne({
-            filter: { email, confirmEmail: { $exists: false }, provider: user_enum_1.providerEnum.system }
+            filter: { email, confirmEmail: false, provider: user_enum_1.providerEnum.system }
         });
         if (!user) {
             throw new global_error_handler_1.AppError("user not exist or already confirmEmail", 409);
@@ -193,7 +195,7 @@ class UserServies {
         const access_token = this._tokenService.generateToken({ paylod: { userId: user._id },
             seucrit: user?.role == user_enum_1.RoleEnum.user ? config_service_1.ACCESS_SEUCRIT_KEY_USER : config_service_1.ACCESS_SEUCRIT_KEY_ADMIN,
             options: {
-                expiresIn: 60 * 3,
+                expiresIn: 60 * 30,
                 issuer: "http://localhost:3001",
                 audience: "http://localhost:4000",
                 jwtid
@@ -349,6 +351,15 @@ class UserServies {
     };
     getProfile = async (req, res, next) => {
         (0, success_respons_1.default)({ res, data: req.user });
+    };
+    uploadImage = async (req, res, next) => {
+        const { fileName, ContentType } = req.body;
+        const { url, Key } = await this._s3Service.createPresigneUrl({
+            fileName,
+            ContentType,
+            path: `users/${req.user._id}`
+        });
+        (0, success_respons_1.default)({ res, data: { url, Key } });
     };
 }
 exports.default = new UserServies();

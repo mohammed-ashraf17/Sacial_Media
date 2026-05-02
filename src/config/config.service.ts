@@ -23,4 +23,9 @@ export const PERFIX_USER = env.PERFIX_USER
 export const PERFIX_ADMIN = env.PERFIX_ADMIN
 export const REDIS_URL = env.REDIS_URL
 export const AUDIENCE_CLINT = env.AUDIENCE_CLINT
+export const AWS_REGION = env.AWS_REGION
+export const AWS_BUCKET_NAME = env.AWS_BUCKET_NAME
+export const AWS_ACCESS_KEY = env.AWS_ACCESS_KEY
+export const AWS_SECRET_ACCESS_KEY = env.AWS_SECRET_ACCESS_KEY
+
 
